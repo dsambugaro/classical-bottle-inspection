@@ -37,7 +37,9 @@
     "svm": {
       "display_name": "SVM",
       "best_params": {
+        "scaler": "StandardScaler",
         "svm__C": 10,
+        "svm__class_weight": "balanced",
         "svm__gamma": 0.0001,
         "svm__kernel": "rbf"
       },
@@ -118,15 +120,17 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 34.36479611299001,
-      "predict_ms_per_image": 0.5371932199826309,
+      "train_seconds": 127.66136509600074,
+      "predict_ms_per_image": 0.578751433334522,
       "feature_importance_by_group": {}
     },
     "knn": {
       "display_name": "KNN",
       "best_params": {
+        "knn__metric": "euclidean",
         "knn__n_neighbors": 3,
-        "knn__weights": "distance"
+        "knn__weights": "distance",
+        "scaler": "StandardScaler"
       },
       "cv_f1_macro": 0.9909548203292834,
       "validation": {
@@ -204,13 +208,15 @@
           "false_rejects": 1
         }
       ],
-      "train_seconds": 1.2295695309876464,
-      "predict_ms_per_image": 0.04601219668984413,
+      "train_seconds": 39.45278156899985,
+      "predict_ms_per_image": 0.06979245333544289,
       "feature_importance_by_group": {}
     },
     "random_forest": {
       "display_name": "Random Forest",
       "best_params": {
+        "forest__class_weight": "balanced",
+        "forest__criterion": "gini",
         "forest__max_depth": null,
         "forest__max_features": 0.1,
         "forest__n_estimators": 300
@@ -293,8 +299,8 @@
           "false_rejects": 1
         }
       ],
-      "train_seconds": 24.19127118299366,
-      "predict_ms_per_image": 0.06655640997147809,
+      "train_seconds": 84.30994078499953,
+      "predict_ms_per_image": 0.07086739000139157,
       "feature_importance_by_group": {
         "cap_lbp": 0.3190162016032135,
         "label_lbp": 0.3039739378212258,
@@ -322,11 +328,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 34.36479611299001,
+      "train_seconds": 127.66136509600074,
       "extract_ms_per_image": 29.020273130396767,
-      "predict_ms_per_image": 0.5371932199826309,
-      "bottles_per_second": 33.83239916932745,
-      "best_params": "{\"svm__C\": 10, \"svm__gamma\": 0.0001, \"svm__kernel\": \"rbf\"}"
+      "predict_ms_per_image": 0.578751433334522,
+      "bottles_per_second": 33.784897128851156,
+      "best_params": "{\"scaler\": \"StandardScaler\", \"svm__C\": 10, \"svm__class_weight\": \"balanced\", \"svm__gamma\": 0.0001, \"svm__kernel\": \"rbf\"}"
     },
     {
       "feature": "rois_lbp",
@@ -347,11 +353,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 0.9767441860465116,
-      "train_seconds": 1.2295695309876464,
+      "train_seconds": 39.45278156899985,
       "extract_ms_per_image": 29.020273130396767,
-      "predict_ms_per_image": 0.04601219668984413,
-      "bottles_per_second": 34.40412108898239,
-      "best_params": "{\"knn__n_neighbors\": 3, \"knn__weights\": \"distance\"}"
+      "predict_ms_per_image": 0.06979245333544289,
+      "bottles_per_second": 34.37599675124904,
+      "best_params": "{\"knn__metric\": \"euclidean\", \"knn__n_neighbors\": 3, \"knn__weights\": \"distance\", \"scaler\": \"StandardScaler\"}"
     },
     {
       "feature": "rois_lbp",
@@ -372,11 +378,11 @@
       "f1_defect_loose_cap": 0.967741935483871,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 0.975609756097561,
-      "train_seconds": 24.19127118299366,
+      "train_seconds": 84.30994078499953,
       "extract_ms_per_image": 29.020273130396767,
-      "predict_ms_per_image": 0.06655640997147809,
-      "bottles_per_second": 34.37982123875505,
-      "best_params": "{\"forest__max_depth\": null, \"forest__max_features\": 0.1, \"forest__n_estimators\": 300}"
+      "predict_ms_per_image": 0.07086739000139157,
+      "bottles_per_second": 34.37472653568941,
+      "best_params": "{\"forest__class_weight\": \"balanced\", \"forest__criterion\": \"gini\", \"forest__max_depth\": null, \"forest__max_features\": 0.1, \"forest__n_estimators\": 300}"
     }
   ]
 }

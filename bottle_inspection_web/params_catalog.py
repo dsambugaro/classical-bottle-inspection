@@ -60,6 +60,8 @@ GROUPS: list[str] = [
     "bottle",
     "rois",
     "auto_rois",
+    "wide",
+    "image",
     "hog",
     "lbp",
     "color",
@@ -202,6 +204,19 @@ def _entries() -> list[CatalogEntry]:
         ],
         # 7.4b Automatic regions: learned from the training images, never edited
         e("auto_rois.bands", "auto_rois", "ranges", "locked", "-", **REL),
+        # Scopes without bottle localization: a fixed area of the image and the whole image
+        e(
+            "wide.rect",
+            "wide",
+            "rect",
+            "editable",
+            "WIDE_AREA_RECT",
+            affects_preview=True,
+            constraints=["x0 < x1", "y0 < y1"],
+            **REL,
+        ),
+        e("wide.crop_size", "wide", "size", "locked", "WIDE_AREA_SIZE", unit="px"),
+        e("image.crop_size", "image", "size", "locked", "WHOLE_IMAGE_SIZE", unit="px"),
         # 7.5 HOG
         e("hog.orientations", "hog", "int", "locked", "HOG_ORIENTATIONS", unit="bins"),
         *[

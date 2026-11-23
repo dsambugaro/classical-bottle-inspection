@@ -2,12 +2,12 @@
 
    bottle_no_defect     1.0000    0.9917    0.9959       121
  bottle_other_brand     1.0000    1.0000    1.0000        19
-    defect_low_fill     1.0000    1.0000    1.0000        41
+    defect_low_fill     0.9762    1.0000    0.9880        41
       defect_no_cap     1.0000    1.0000    1.0000        28
-   defect_loose_cap     0.9688    1.0000    0.9841        31
+   defect_loose_cap     1.0000    1.0000    1.0000        31
       defect_debris     1.0000    1.0000    1.0000        39
 defect_label_damage     1.0000    1.0000    1.0000        21
 
            accuracy                         0.9967       300
-          macro avg     0.9955    0.9988    0.9971       300
-       weighted avg     0.9968    0.9967    0.9967       300
+          macro avg     0.9966    0.9988    0.9977       300
+       weighted avg     0.9967    0.9967    0.9967       300

@@ -12,11 +12,13 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 import numpy as np
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics.pairwise import additive_chi2_kernel
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.svm import SVC
 
 from .config import GRID_SEARCH_SCORING, N_FOLDS, SEED
@@ -40,6 +42,36 @@ class ModelSpec:
     """Grid explored by the grid search."""
     describe: Callable[[Pipeline], dict[str, Any]] = field(default=lambda _model: {})
     """Returns model-specific facts of a trained pipeline (e.g. number of support vectors)."""
+    reference: dict[str, Any] = field(default_factory=dict)
+    """Values of the grid entries that were fixed by hand before they entered the search
+    ("step__param": value). The best combination with these values is the reference; a
+    combination with other values replaces it only when its cross-validated score is higher
+    by more than one standard error of the reference (see `choose_with_one_se_rule`)."""
+
+
+# =============================================================================
+# Building blocks searched by the grids
+# =============================================================================
+
+SCALERS: list[Any] = [StandardScaler(), MinMaxScaler()]
+"""Scaling of the features: standardization (z-score) or min-max to [0, 1]."""
+
+
+class ChiSquareDistances(TransformerMixin, BaseEstimator):
+    """Replaces each vector by its chi-square distances to the training vectors.
+
+    Used before `KNeighborsClassifier(metric="precomputed")`: `fit` keeps the training
+    vectors, `transform` returns sum((x - t)^2 / (x + t)) to each of them (bins where both
+    are 0 count as 0). The features must be non-negative (histograms), so no scaling is
+    applied before it.
+    """
+
+    def fit(self, X: np.ndarray, y: Any = None) -> "ChiSquareDistances":
+        self.train_ = np.asarray(X, dtype=np.float64)
+        return self
+
+    def transform(self, X: np.ndarray) -> np.ndarray:
+        return -additive_chi2_kernel(np.asarray(X, dtype=np.float64), self.train_)
 
 
 # =============================================================================
@@ -74,9 +106,22 @@ SVM = ModelSpec(
     display_name="SVM",
     build=build_svm,
     param_grid=[
-        {"svm__kernel": ["linear"], "svm__C": [0.01, 0.1, 1]},
-        {"svm__kernel": ["rbf"], "svm__C": [1, 10, 100], "svm__gamma": ["scale", 1e-3, 1e-4]},
         {
+            "scaler": SCALERS,
+            "svm__class_weight": ["balanced", None],
+            "svm__kernel": ["linear"],
+            "svm__C": [0.01, 0.1, 1],
+        },
+        {
+            "scaler": SCALERS,
+            "svm__class_weight": ["balanced", None],
+            "svm__kernel": ["rbf"],
+            "svm__C": [1, 10, 100],
+            "svm__gamma": ["scale", 1e-3, 1e-4],
+        },
+        {
+            "scaler": SCALERS,
+            "svm__class_weight": ["balanced", None],
             "svm__kernel": ["poly"],
             "svm__degree": [2, 3],
             "svm__C": [1, 10, 100],
@@ -84,6 +129,7 @@ SVM = ModelSpec(
         },
     ],
     describe=describe_svm,
+    reference={"scaler": "StandardScaler", "svm__class_weight": "balanced"},
 )
 
 # =============================================================================
@@ -99,14 +145,36 @@ def build_knn() -> Pipeline:
     (Euclidean distance between feature vectors). Standardization is essential,
     otherwise features with larger ranges would dominate the distance.
     """
-    return Pipeline([("scaler", StandardScaler()), ("knn", KNeighborsClassifier())])
+    return Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("distances", "passthrough"),
+            ("knn", KNeighborsClassifier()),
+        ]
+    )
 
+
+KNN_NEIGHBORS: dict[str, list[Any]] = {
+    "knn__n_neighbors": [1, 3, 5, 7, 11, 15],
+    "knn__weights": ["uniform", "distance"],
+}
 
 KNN = ModelSpec(
     name="knn",
     display_name="KNN",
     build=build_knn,
-    param_grid={"knn__n_neighbors": [1, 3, 5, 7, 11, 15], "knn__weights": ["uniform", "distance"]},
+    param_grid=[
+        # Euclidean or Manhattan distance after scaling the features.
+        {"scaler": SCALERS, "knn__metric": ["euclidean", "manhattan"], **KNN_NEIGHBORS},
+        # Chi-square distance between the (non-negative) histograms, without scaling.
+        {
+            "scaler": ["passthrough"],
+            "distances": [ChiSquareDistances()],
+            "knn__metric": ["precomputed"],
+            **KNN_NEIGHBORS,
+        },
+    ],
+    reference={"scaler": "StandardScaler", "knn__metric": "euclidean"},
 )
 
 # =============================================================================
@@ -141,11 +209,14 @@ RANDOM_FOREST = ModelSpec(
     display_name="Random Forest",
     build=build_random_forest,
     param_grid={
+        "forest__criterion": ["gini", "entropy"],
+        "forest__class_weight": ["balanced", None],
         "forest__n_estimators": [100, 300],
         "forest__max_depth": [None, 20],
         "forest__max_features": ["sqrt", 0.1],
     },
     describe=describe_random_forest,
+    reference={"forest__criterion": "gini", "forest__class_weight": "balanced"},
 )
 
 # =============================================================================
@@ -156,20 +227,61 @@ MODELS: dict[str, ModelSpec] = {spec.name: spec for spec in (SVM, KNN, RANDOM_FO
 """Every available classifier, keyed by name."""
 
 
+def param_label(value: Any) -> Any:
+    """Plain value of a grid entry: estimators (scalers, distance steps) by class name."""
+    if isinstance(value, BaseEstimator):
+        return type(value).__name__
+    return value
+
+
+def is_reference(params: dict[str, Any], reference: dict[str, Any]) -> bool:
+    """True when every entry of `reference` has its reference value in `params`."""
+    return all(param_label(params.get(key)) == value for key, value in reference.items())
+
+
+def choose_with_one_se_rule(reference: dict[str, Any]) -> Callable[[dict[str, Any]], int]:
+    """Refit rule of the grid search (same rule as experiments/descriptor_search.py).
+
+    The reference is the best combination whose `reference` entries keep the values that
+    were fixed by hand. The best combination overall replaces it only when its mean
+    cross-validated score is higher by more than one standard error of the reference
+    (fold standard deviation / sqrt(number of folds)); differences within the fold-to-fold
+    noise keep the reference.
+    """
+
+    def choose(cv_results: dict[str, Any]) -> int:
+        means = np.asarray(cv_results["mean_test_score"], dtype=float)
+        stds = np.asarray(cv_results["std_test_score"], dtype=float)
+        means = np.where(np.isnan(means), -np.inf, means)
+        best = int(np.argmax(means))
+        candidates = [i for i, p in enumerate(cv_results["params"]) if is_reference(p, reference)]
+        if not candidates:
+            return best
+        ref = max(candidates, key=lambda i: means[i])
+        standard_error = stds[ref] / np.sqrt(N_FOLDS)
+        return best if means[best] > means[ref] + standard_error else ref
+
+    return choose
+
+
 def grid_search(spec: ModelSpec, X: np.ndarray, y: np.ndarray) -> GridSearchCV:
     """Chooses the hyperparameters by stratified k-fold cross-validation on (X, y).
 
-    Only the training images must be passed. The best combination is refit on
-    all of them and is available as `result.best_estimator_`.
+    Only the training images must be passed. The combination chosen by
+    `choose_with_one_se_rule` is refit on all of them and is available as
+    `result.best_estimator_` (`best_score_` is its cross-validated score).
     """
     search = GridSearchCV(
         spec.build(),
         spec.param_grid,
         scoring=GRID_SEARCH_SCORING,
         cv=StratifiedKFold(N_FOLDS, shuffle=True, random_state=SEED),
+        refit=choose_with_one_se_rule(spec.reference),
         n_jobs=-1,
     )
-    return search.fit(X, y)
+    search = search.fit(X, y)
+    search.best_score_ = float(search.cv_results_["mean_test_score"][search.best_index_])
+    return search
 
 
 def feature_importance_by_group(model: Pipeline, group_sizes: dict[str, int]) -> dict[str, float]:
@@ -192,6 +304,6 @@ def feature_importance_by_group(model: Pipeline, group_sizes: dict[str, int]) ->
 def json_safe_params(params: dict[str, Any]) -> dict[str, Any]:
     """Converts numpy scalars in a parameter dict to plain Python types."""
     return {
-        key: value.item() if isinstance(value, np.generic) else value
+        key: value.item() if isinstance(value, np.generic) else param_label(value)
         for key, value in params.items()
     }

@@ -9,7 +9,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from bottle_inspection.config import AUTO_ROIS, FEATURE_VECTORS, WHOLE_BOTTLE
+from bottle_inspection.config import (
+    AUTO_ROIS,
+    FEATURE_VECTORS,
+    WHOLE_BOTTLE,
+    WHOLE_IMAGE,
+    WIDE_AREA,
+)
 from bottle_inspection.extraction import extract_image
 from bottle_inspection.params import InspectionParams
 
@@ -51,7 +57,15 @@ def test_timed_steps_equal_extract_image(normalize: bool, vector: str, changes: 
     )
     image, background = synthetic_image(3), synthetic_background()
     prepared, prep_timings = prepare_timed(image, background, params, StepTimer())
-    assert set(prepared.rois) == {"cap", "label", "body", *AUTO_ROIS, WHOLE_BOTTLE}
+    assert set(prepared.rois) == {
+        "cap",
+        "label",
+        "body",
+        *AUTO_ROIS,
+        WHOLE_BOTTLE,
+        WIDE_AREA,
+        WHOLE_IMAGE,
+    }
     assert list(prep_timings) == ["normalize", "foreground_mask", "localize", "crop_regions"]
     features, timings = features_timed(prepared, params, StepTimer())
     assert list(features) == list(groups) == list(timings)

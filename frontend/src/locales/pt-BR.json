@@ -212,6 +212,8 @@
     "bottle": "Recorte da garrafa",
     "rois": "Regiões de interesse",
     "auto_rois": "Regiões automáticas",
+    "wide": "Área ampla (sem localização)",
+    "image": "Imagem inteira (sem localização)",
     "hog": "HOG",
     "lbp": "LBP",
     "color": "Cor",
@@ -323,6 +325,22 @@
         "help": "Faixas verticais das três regiões automáticas dentro da caixa da garrafa, aprendidas das imagens de treino. Nunca são editadas: vêm do treino, como o fundo."
       }
     },
+    "wide": {
+      "rect": {
+        "label": "Área ampla",
+        "help": "Retângulo fixo da imagem, igual em todas as fotos e sem usar a caixa detectada: tem a largura de 3 a 4 garrafas e contém todas as garrafas da base."
+      },
+      "crop_size": {
+        "label": "Redimensionamento da área ampla",
+        "help": "Tamanho para o qual a área ampla é redimensionada antes do HOG e do LBP (mesma escala da imagem inteira)."
+      }
+    },
+    "image": {
+      "crop_size": {
+        "label": "Redimensionamento da imagem inteira",
+        "help": "Tamanho para o qual a foto inteira é redimensionada antes do HOG e do LBP."
+      }
+    },
     "hog": {
       "orientations": {
         "label": "Orientações",
@@ -351,6 +369,14 @@
       "block": {
         "label": "Bloco",
         "help": "Tamanho do bloco HOG, em células."
+      },
+      "cell_wide": {
+        "label": "Célula da área ampla",
+        "help": "Tamanho da célula HOG da área ampla."
+      },
+      "cell_image": {
+        "label": "Célula da imagem inteira",
+        "help": "Tamanho da célula HOG da imagem inteira."
       }
     },
     "lbp": {
@@ -381,6 +407,14 @@
       "cell_bottle": {
         "label": "Célula da garrafa",
         "help": "Tamanho da célula LBP da garrafa inteira."
+      },
+      "cell_wide": {
+        "label": "Célula da área ampla",
+        "help": "Tamanho da célula LBP da área ampla."
+      },
+      "cell_image": {
+        "label": "Célula da imagem inteira",
+        "help": "Tamanho da célula LBP da imagem inteira."
       }
     },
     "color": {
@@ -1211,7 +1245,8 @@
       "summary": "Faixas da caixa detectada (0 = topo, 1 = base). Cada recorte é depois redimensionado para o seu tamanho fixo.",
       "adhoc": "Caixa (tracejada) e as 3 ROIs ad hoc",
       "auto": "Caixa (tracejada) e as regiões automáticas aprendidas no treinamento",
-      "noAuto": "Este perfil não tem regiões automáticas."
+      "noAuto": "Este perfil não tem regiões automáticas.",
+      "wide": "Caixa (tracejada) e a área ampla fixa, que não usa a caixa"
     },
     "profiles": {
       "title": "Resultados por perfil",

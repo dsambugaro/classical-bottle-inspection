@@ -17,8 +17,9 @@ from typing import Any
 import cv2
 import numpy as np
 from skimage.feature import local_binary_pattern
+from sklearn.preprocessing import StandardScaler
 
-from bottle_inspection.config import AUTO_ROIS, NOISE_FLOOR, WHOLE_BOTTLE
+from bottle_inspection.config import AUTO_ROIS, NOISE_FLOOR, WHOLE_BOTTLE, WHOLE_IMAGE, WIDE_AREA
 from bottle_inspection.features import LBP_METHOD, canonical_gray, extract_group, split_group
 from bottle_inspection.hog_view import render_hog
 from bottle_inspection.params import InspectionParams
@@ -139,10 +140,27 @@ def preprocessing_key(params: InspectionParams, background: np.ndarray) -> str:
 
 
 def region_kind(name: str) -> str:
-    """adhoc (cap/label/body), auto (learned regions) or bottle (the whole box)."""
-    if name == WHOLE_BOTTLE:
-        return "bottle"
+    """adhoc (cap/label/body), auto (learned regions), bottle (the whole box), wide (the fixed
+    area of the image) or image (the whole image)."""
+    kinds = {WHOLE_BOTTLE: "bottle", WIDE_AREA: "wide", WHOLE_IMAGE: "image"}
+    if name in kinds:
+        return kinds[name]
     return "auto" if name in AUTO_ROIS else "adhoc"
+
+
+def region_geometry(
+    name: str, box: Any, params: InspectionParams
+) -> tuple[tuple[float, float], tuple[float, float, float, float]]:
+    """(vertical band, rectangle in image coordinates) of a region. The bands of the regions
+    of the bottle are relative to the detected box; the wide area and the whole image do not
+    use the box, so their band is relative to the image."""
+    if name == WIDE_AREA:
+        x0, y0, x1, y1 = params.wide.rect
+        return (y0, y1), (x0, y0, x1, y1)
+    if name == WHOLE_IMAGE:
+        return (0.0, 1.0), (0.0, 0.0, 1.0, 1.0)
+    y0, y1 = params.region_bands()[name]
+    return (y0, y1), (box.x0, box.y0 + y0 * box.height, box.x1, box.y0 + y1 * box.height)
 
 
 def mask_steps(
@@ -222,18 +240,13 @@ def preprocessing_trace(
     )
 
     crops = crop_regions(normalized, box, params=params)
-    bands = params.region_bands()
+    geometry = {name: region_geometry(name, box, params) for name in crops}
     regions = [
         {
             "name": name,
             "kind": region_kind(name),
-            "band": [round(float(v), 5) for v in bands[name]],
-            "rect": [
-                round(box.x0, 5),
-                round(box.y0 + bands[name][0] * box.height, 5),
-                round(box.x1, 5),
-                round(box.y0 + bands[name][1] * box.height, 5),
-            ],
+            "band": [round(float(v), 5) for v in geometry[name][0]],
+            "rect": [round(float(v), 5) for v in geometry[name][1]],
             "shape": list(crop.shape),
             "canonical_size": list(params.region_sizes()[name]),
             "image": png(crop),
@@ -421,7 +434,9 @@ def scaled_trace(runtime: ProfileRuntime, x: np.ndarray) -> dict[str, Any] | Non
     Values far from zero mean the image differs from the training images in that feature.
     """
     scaler = getattr(runtime.model.pipeline, "named_steps", {}).get("scaler")
-    if scaler is None:
+    if not isinstance(scaler, StandardScaler):
+        # Random Forest (no scaler), min-max scaling or the chi-square KNN (no scaling): the
+        # values are not z-scores, so the outlier view does not apply.
         return None
     z = np.asarray(scaler.transform(x.reshape(1, -1)))[0]
     magnitude = np.abs(z)

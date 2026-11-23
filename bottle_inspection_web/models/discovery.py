@@ -67,10 +67,11 @@ class LoadedModel:
     lock: threading.Lock = field(default_factory=threading.Lock)
     """Serializes scoring: the SVM scores temporarily change `decision_function_shape`."""
     knn_train_X: np.ndarray | None = None
-    """Standardized training matrix stored by the fitted KNN (row i = i-th train sample)."""
+    """Training matrix stored by the fitted KNN (row i = i-th train sample): scaled vectors,
+    or the train-to-train distances when the KNN uses precomputed (chi-square) distances."""
     knn_train_y: np.ndarray | None = None
     knn_scaler: Any = None
-    """The StandardScaler of the KNN pipeline (applied once to the query vector)."""
+    """The steps before the KNN (scaler and distance step), applied once to the query vector."""
     feature_groups: dict[str, int] = field(default_factory=dict)
     """Size of each feature group of the model's vector."""
     train_names: list[str] | None = None
@@ -336,11 +337,13 @@ def load_model(
         feature_groups=dict(artifact.get("feature_groups") or {}),
     )
     steps = getattr(pipeline, "named_steps", {})
-    if "knn" in steps and "scaler" in steps:
-        knn, scaler = steps["knn"], steps["scaler"]
+    if "knn" in steps:
+        # Everything before the KNN (scaling and, for the chi-square distance, the distance
+        # step) maps a feature vector to what the fitted KNN compares.
+        knn = steps["knn"]
         train_X = np.asarray(knn._fit_X)
         loaded.knn_train_X = train_X
-        loaded.knn_scaler = scaler
+        loaded.knn_scaler = pipeline[:-1]
         loaded.knn_train_y = np.asarray(knn.classes_)[np.asarray(knn._y)]
         loaded.train_names = training_image_names(dataset_root, len(train_X))
     return loaded

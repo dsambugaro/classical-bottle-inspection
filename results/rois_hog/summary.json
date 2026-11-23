@@ -37,7 +37,9 @@
     "svm": {
       "display_name": "SVM",
       "best_params": {
+        "scaler": "StandardScaler",
         "svm__C": 0.01,
+        "svm__class_weight": "balanced",
         "svm__kernel": "linear"
       },
       "cv_f1_macro": 0.9990154548616375,
@@ -117,15 +119,17 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 24.676481866990798,
-      "predict_ms_per_image": 0.130002390020915,
+      "train_seconds": 69.20001345900005,
+      "predict_ms_per_image": 0.12098154333330058,
       "feature_importance_by_group": {}
     },
     "knn": {
       "display_name": "KNN",
       "best_params": {
+        "knn__metric": "euclidean",
         "knn__n_neighbors": 3,
-        "knn__weights": "uniform"
+        "knn__weights": "uniform",
+        "scaler": "StandardScaler"
       },
       "cv_f1_macro": 0.9962291160438393,
       "validation": {
@@ -203,13 +207,15 @@
           "false_rejects": 1
         }
       ],
-      "train_seconds": 1.1648648950067582,
-      "predict_ms_per_image": 0.12892166996607557,
+      "train_seconds": 32.87262436899994,
+      "predict_ms_per_image": 0.13675272000000405,
       "feature_importance_by_group": {}
     },
     "random_forest": {
       "display_name": "Random Forest",
       "best_params": {
+        "forest__class_weight": "balanced",
+        "forest__criterion": "gini",
         "forest__max_depth": null,
         "forest__max_features": "sqrt",
         "forest__n_estimators": 300
@@ -292,8 +298,8 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 31.662026299003628,
-      "predict_ms_per_image": 0.062162149988580495,
+      "train_seconds": 183.979781313,
+      "predict_ms_per_image": 0.06113473666649346,
       "feature_importance_by_group": {
         "cap_hog": 0.4572664975934024,
         "label_hog": 0.18792229591458914,
@@ -321,11 +327,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 24.676481866990798,
+      "train_seconds": 69.20001345900005,
       "extract_ms_per_image": 25.398746471328195,
-      "predict_ms_per_image": 0.130002390020915,
-      "bottles_per_second": 39.1715240504408,
-      "best_params": "{\"svm__C\": 0.01, \"svm__kernel\": \"linear\"}"
+      "predict_ms_per_image": 0.12098154333330058,
+      "bottles_per_second": 39.18537060526209,
+      "best_params": "{\"scaler\": \"StandardScaler\", \"svm__C\": 0.01, \"svm__class_weight\": \"balanced\", \"svm__kernel\": \"linear\"}"
     },
     {
       "feature": "rois_hog",
@@ -346,11 +352,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 1.1648648950067582,
+      "train_seconds": 32.87262436899994,
       "extract_ms_per_image": 25.398746471328195,
-      "predict_ms_per_image": 0.12892166996607557,
-      "bottles_per_second": 39.17318238646216,
-      "best_params": "{\"knn__n_neighbors\": 3, \"knn__weights\": \"uniform\"}"
+      "predict_ms_per_image": 0.13675272000000405,
+      "bottles_per_second": 39.16116902620011,
+      "best_params": "{\"knn__metric\": \"euclidean\", \"knn__n_neighbors\": 3, \"knn__weights\": \"uniform\", \"scaler\": \"StandardScaler\"}"
     },
     {
       "feature": "rois_hog",
@@ -371,11 +377,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 31.662026299003628,
+      "train_seconds": 183.979781313,
       "extract_ms_per_image": 25.398746471328195,
-      "predict_ms_per_image": 0.062162149988580495,
-      "bottles_per_second": 39.27589603627753,
-      "best_params": "{\"forest__max_depth\": null, \"forest__max_features\": \"sqrt\", \"forest__n_estimators\": 300}"
+      "predict_ms_per_image": 0.06113473666649346,
+      "bottles_per_second": 39.27748098392497,
+      "best_params": "{\"forest__class_weight\": \"balanced\", \"forest__criterion\": \"gini\", \"forest__max_depth\": null, \"forest__max_features\": \"sqrt\", \"forest__n_estimators\": 300}"
     }
   ]
 }

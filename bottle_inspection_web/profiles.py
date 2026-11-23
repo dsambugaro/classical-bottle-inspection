@@ -160,8 +160,24 @@ SCOPE_DESCRIPTIONS: dict[str, str] = {
     "auto_rois": "Automatic regions: one descriptor over the three regions learned from the "
     "training images.",
     "bottle": "Whole bottle: one descriptor over the whole detected bottle (no ROI).",
+    "wide": "Wide area: one descriptor over a fixed area of the image, 3 to 4 bottles wide, "
+    "without bottle localization.",
+    "image": "Whole image: one descriptor over the whole photo, without bottle localization.",
 }
 """Description of the seed profile of each feature vector scope (`vector.rpartition("_")[0]`)."""
+
+
+DEFAULT_PROFILE: tuple[str, str] = ("auto_rois_hog", "svm")
+"""(feature vector, algorithm) of the default profile: the built-in profile of this model is
+listed first and selected when nothing else is (SVM over the HOG of the automatic regions)."""
+
+
+def is_default_profile(profile: Profile, model: TrainedModel | None) -> bool:
+    """True for the built-in profile of the DEFAULT_PROFILE model."""
+    if not profile.is_builtin or model is None:
+        return False
+    vector = (model.metrics_json or {}).get("feature_vector")
+    return (vector, model.algorithm) == DEFAULT_PROFILE
 
 
 def seed_name(model: TrainedModel) -> str:

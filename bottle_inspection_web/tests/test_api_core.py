@@ -50,7 +50,9 @@ def test_discovery_and_seed_profiles(client: TestClient) -> None:
     assert models["fx/rois_hog/svm"]["feature_vector"] == "rois_hog"
     assert models["fx/rois_hog/svm"]["folder"] == "fx"
     assert models["fx/rois_hog/svm"]["algorithm"] == "svm"
-    assert models["fx/rois_hog/svm"]["feature_length"] == 1260 + 540 + 792
+    assert models["fx/rois_hog/svm"]["feature_length"] == sum(
+        GROUP_SIZES[g] for g in ("cap_hog", "label_hog", "body_hog")
+    )
     assert models["fx/bottle_lbp/svm"]["feature_vector"] == "bottle_lbp"
     assert models["fx/bottle_lbp/svm"]["feature_length"] == GROUP_SIZES["bottle_lbp"]
     assert all(models[ref]["status"] == "ok" for ref in fx)
@@ -368,3 +370,19 @@ def test_sse_publishes_analysis_completed(client: TestClient, jpeg: bytes) -> No
                 break
         worker.join()
     assert events[:2] == ["analysis.completed", "inspection.completed"]
+
+
+def test_default_profile_is_svm_auto_rois_hog() -> None:
+    """Only the built-in profile of the SVM trained on auto_rois_hog is the default one."""
+    from ..db.models import Profile, TrainedModel
+    from ..profiles import is_default_profile
+
+    def model(vector: str, algorithm: str) -> TrainedModel:
+        return TrainedModel(algorithm=algorithm, metrics_json={"feature_vector": vector})
+
+    builtin, custom = Profile(is_builtin=True), Profile(is_builtin=False)
+    assert is_default_profile(builtin, model("auto_rois_hog", "svm"))
+    assert not is_default_profile(custom, model("auto_rois_hog", "svm"))
+    assert not is_default_profile(builtin, model("auto_rois_hog", "knn"))
+    assert not is_default_profile(builtin, model("rois_hog", "svm"))
+    assert not is_default_profile(builtin, None)

@@ -37,7 +37,9 @@
     "svm": {
       "display_name": "SVM",
       "best_params": {
+        "scaler": "StandardScaler",
         "svm__C": 100,
+        "svm__class_weight": "balanced",
         "svm__degree": 2,
         "svm__gamma": "scale",
         "svm__kernel": "poly"
@@ -119,15 +121,17 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 0.746851987001719,
-      "predict_ms_per_image": 0.015697409980930388,
+      "train_seconds": 2.8027351580003597,
+      "predict_ms_per_image": 0.015308240005348731,
       "feature_importance_by_group": {}
     },
     "knn": {
       "display_name": "KNN",
       "best_params": {
+        "knn__metric": "euclidean",
         "knn__n_neighbors": 1,
-        "knn__weights": "uniform"
+        "knn__weights": "uniform",
+        "scaler": "StandardScaler"
       },
       "cv_f1_macro": 0.9995077274308187,
       "validation": {
@@ -205,20 +209,22 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 0.29035574199224357,
-      "predict_ms_per_image": 0.007358533330261707,
+      "train_seconds": 4.343428536998545,
+      "predict_ms_per_image": 0.011719186671446854,
       "feature_importance_by_group": {}
     },
     "random_forest": {
       "display_name": "Random Forest",
       "best_params": {
+        "forest__class_weight": null,
+        "forest__criterion": "entropy",
         "forest__max_depth": null,
-        "forest__max_features": "sqrt",
+        "forest__max_features": 0.1,
         "forest__n_estimators": 100
       },
-      "cv_f1_macro": 0.9985428307448634,
+      "cv_f1_macro": 1.0,
       "n_trees": 100,
-      "mean_tree_depth": 11.38,
+      "mean_tree_depth": 9.61,
       "validation": {
         "accuracy": 1.0,
         "f1_macro": 1.0,
@@ -294,12 +300,12 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 4.016685267997673,
-      "predict_ms_per_image": 0.016382410006675247,
+      "train_seconds": 19.344151310000598,
+      "predict_ms_per_image": 0.016167996667112067,
       "feature_importance_by_group": {
-        "auto_1_color": 0.4526871119126808,
-        "auto_2_color": 0.3320540867177051,
-        "auto_3_color": 0.21525880136961406
+        "auto_1_color": 0.4524751029895046,
+        "auto_2_color": 0.2896548123516391,
+        "auto_3_color": 0.2578700846588563
       }
     }
   },
@@ -323,11 +329,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 0.746851987001719,
+      "train_seconds": 2.8027351580003597,
       "extract_ms_per_image": 25.179463016286412,
-      "predict_ms_per_image": 0.015697409980930388,
-      "bottles_per_second": 39.690162042288286,
-      "best_params": "{\"svm__C\": 100, \"svm__degree\": 2, \"svm__gamma\": \"scale\", \"svm__kernel\": \"poly\"}"
+      "predict_ms_per_image": 0.015308240005348731,
+      "bottles_per_second": 39.69077511470858,
+      "best_params": "{\"scaler\": \"StandardScaler\", \"svm__C\": 100, \"svm__class_weight\": \"balanced\", \"svm__degree\": 2, \"svm__gamma\": \"scale\", \"svm__kernel\": \"poly\"}"
     },
     {
       "feature": "auto_rois_color",
@@ -348,11 +354,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 0.29035574199224357,
+      "train_seconds": 4.343428536998545,
       "extract_ms_per_image": 25.179463016286412,
-      "predict_ms_per_image": 0.007358533330261707,
-      "bottles_per_second": 39.70330269859792,
-      "best_params": "{\"knn__n_neighbors\": 1, \"knn__weights\": \"uniform\"}"
+      "predict_ms_per_image": 0.011719186671446854,
+      "bottles_per_second": 39.69642996280594,
+      "best_params": "{\"knn__metric\": \"euclidean\", \"knn__n_neighbors\": 1, \"knn__weights\": \"uniform\", \"scaler\": \"StandardScaler\"}"
     },
     {
       "feature": "auto_rois_color",
@@ -365,7 +371,7 @@
       "f1_macro": 1.0,
       "pass_vs_reject_accuracy": 1.0,
       "n_errors": 0,
-      "cv_f1_macro": 0.9985428307448634,
+      "cv_f1_macro": 1.0,
       "f1_bottle_no_defect": 1.0,
       "f1_bottle_other_brand": 1.0,
       "f1_defect_low_fill": 1.0,
@@ -373,11 +379,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 4.016685267997673,
+      "train_seconds": 19.344151310000598,
       "extract_ms_per_image": 25.179463016286412,
-      "predict_ms_per_image": 0.016382410006675247,
-      "bottles_per_second": 39.689082984945266,
-      "best_params": "{\"forest__max_depth\": null, \"forest__max_features\": \"sqrt\", \"forest__n_estimators\": 100}"
+      "predict_ms_per_image": 0.016167996667112067,
+      "bottles_per_second": 39.68942073670956,
+      "best_params": "{\"forest__class_weight\": null, \"forest__criterion\": \"entropy\", \"forest__max_depth\": null, \"forest__max_features\": 0.1, \"forest__n_estimators\": 100}"
     }
   ]
 }

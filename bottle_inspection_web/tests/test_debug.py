@@ -17,7 +17,7 @@ from bottle_inspection.preprocessing import (
 )
 
 from ..engine.trace import mask_steps, profile_steps
-from .conftest import COLOR_SIZE, synthetic_background
+from .conftest import COLOR_SIZE, GROUP_SIZES, synthetic_background
 from .test_api_core import profiles_by_name
 
 
@@ -65,9 +65,10 @@ def test_debug_session_traces_preprocessing_and_profiles(client: TestClient, jpe
         result = client.post(f"{base}/profiles/{pid}", json={}).json()
         assert result["preprocessing_key"] == trace["key"]
         assert [g["name"] for g in result["groups"]] == ["cap_hog", "label_hog", "body_hog"]
-        assert sum(g["length"] for g in result["groups"]) == result["vector"]["length"] == 2592
-        assert result["groups"][1]["offset"] == 1260
-        assert len(result["scaled"]["values"]) == 2592
+        rois_hog = sum(GROUP_SIZES[g] for g in ("cap_hog", "label_hog", "body_hog"))
+        assert sum(g["length"] for g in result["groups"]) == result["vector"]["length"] == rois_hog
+        assert result["groups"][1]["offset"] == GROUP_SIZES["cap_hog"]
+        assert len(result["scaled"]["values"]) == rois_hog
         inspected = client.post(
             "/api/inspections",
             data={"profile_ids": str(pid)},

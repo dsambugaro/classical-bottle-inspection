@@ -35,7 +35,9 @@
     "svm": {
       "display_name": "SVM",
       "best_params": {
+        "scaler": "StandardScaler",
         "svm__C": 0.01,
+        "svm__class_weight": "balanced",
         "svm__kernel": "linear"
       },
       "cv_f1_macro": 0.9978620987184955,
@@ -115,15 +117,17 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 157.35638979100622,
-      "predict_ms_per_image": 1.2681755699547164,
+      "train_seconds": 510.50870574199985,
+      "predict_ms_per_image": 0.9943581833340431,
       "feature_importance_by_group": {}
     },
     "knn": {
       "display_name": "KNN",
       "best_params": {
+        "knn__metric": "euclidean",
         "knn__n_neighbors": 1,
-        "knn__weights": "uniform"
+        "knn__weights": "uniform",
+        "scaler": "StandardScaler"
       },
       "cv_f1_macro": 0.9730099156216081,
       "validation": {
@@ -201,13 +205,15 @@
           "false_rejects": 6
         }
       ],
-      "train_seconds": 3.627369986003032,
-      "predict_ms_per_image": 0.08699623664142564,
+      "train_seconds": 118.49818212700029,
+      "predict_ms_per_image": 0.11604983666681316,
       "feature_importance_by_group": {}
     },
     "random_forest": {
       "display_name": "Random Forest",
       "best_params": {
+        "forest__class_weight": "balanced",
+        "forest__criterion": "gini",
         "forest__max_depth": null,
         "forest__max_features": "sqrt",
         "forest__n_estimators": 300
@@ -290,8 +296,8 @@
           "false_rejects": 0
         }
       ],
-      "train_seconds": 72.51331462699454,
-      "predict_ms_per_image": 0.06858707667561248,
+      "train_seconds": 368.8683625929998,
+      "predict_ms_per_image": 0.07538141666676286,
       "feature_importance_by_group": {
         "wide_hog": 1.0
       }
@@ -317,11 +323,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 157.35638979100622,
+      "train_seconds": 510.50870574199985,
       "extract_ms_per_image": 29.476511260979652,
-      "predict_ms_per_image": 1.2681755699547164,
-      "bottles_per_second": 32.52594523076522,
-      "best_params": "{\"svm__C\": 0.01, \"svm__kernel\": \"linear\"}"
+      "predict_ms_per_image": 0.9943581833340431,
+      "bottles_per_second": 32.81822994343912,
+      "best_params": "{\"scaler\": \"StandardScaler\", \"svm__C\": 0.01, \"svm__class_weight\": \"balanced\", \"svm__kernel\": \"linear\"}"
     },
     {
       "feature": "wide_hog",
@@ -342,11 +348,11 @@
       "f1_defect_loose_cap": 0.96875,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 0.9545454545454546,
-      "train_seconds": 3.627369986003032,
+      "train_seconds": 118.49818212700029,
       "extract_ms_per_image": 29.476511260979652,
-      "predict_ms_per_image": 0.08699623664142564,
-      "bottles_per_second": 33.82548569652867,
-      "best_params": "{\"knn__n_neighbors\": 1, \"knn__weights\": \"uniform\"}"
+      "predict_ms_per_image": 0.11604983666681316,
+      "bottles_per_second": 33.79227626498104,
+      "best_params": "{\"knn__metric\": \"euclidean\", \"knn__n_neighbors\": 1, \"knn__weights\": \"uniform\", \"scaler\": \"StandardScaler\"}"
     },
     {
       "feature": "wide_hog",
@@ -367,11 +373,11 @@
       "f1_defect_loose_cap": 1.0,
       "f1_defect_debris": 1.0,
       "f1_defect_label_damage": 1.0,
-      "train_seconds": 72.51331462699454,
+      "train_seconds": 368.8683625929998,
       "extract_ms_per_image": 29.476511260979652,
-      "predict_ms_per_image": 0.06858707667561248,
-      "bottles_per_second": 33.84656190923889,
-      "best_params": "{\"forest__max_depth\": null, \"forest__max_features\": \"sqrt\", \"forest__n_estimators\": 300}"
+      "predict_ms_per_image": 0.07538141666676286,
+      "bottles_per_second": 33.83878017249359,
+      "best_params": "{\"forest__class_weight\": \"balanced\", \"forest__criterion\": \"gini\", \"forest__max_depth\": null, \"forest__max_features\": \"sqrt\", \"forest__n_estimators\": 300}"
     }
   ]
 }

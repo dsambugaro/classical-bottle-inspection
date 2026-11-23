@@ -255,7 +255,7 @@
     "arvore_acuracia_treino": 0.933,
     "arvore_folhas": 7,
     "floresta_arvores": 100,
-    "floresta_acuracia_treino": 0.95
+    "floresta_acuracia_treino": 0.967
   },
   "matriz_confusao": {
     "matriz_linhas_real_colunas_prevista": [

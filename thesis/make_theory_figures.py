@@ -426,10 +426,10 @@ b.plot([t_otsu], [sigma_b[t_otsu]], "o", color=RED, ms=9, zorder=3, label=f"máx
 b.axvline(t_otsu, color=RED, lw=1.2, ls="--")
 b.set_xlim(0, 255)
 b.set_xlabel("Limiar $t$")
-b.set_ylabel(r"$\sigma_B^2(t)$", labelpad=2)
+b.set_ylabel("Variância", labelpad=4)
 b.legend(loc="upper right", fontsize=9)
 use_comma(b, "y")
-panel(b, r"(b) Variância entre classes $\sigma_B^2$")
+panel(b, "(b) Variância entre classes")
 c.imshow(mask, cmap="gray")
 hide_ticks(c)
 panel(c, "(c) Máscara binária")
@@ -557,14 +557,14 @@ for k in range(5):
             weight="bold" if val else "normal",
         )
     ax.text(
-        bx0 + 5 * pw + 0.3, y + bh / 2, rf"$F_1^{{({k + 1})}}$", ha="left", va="center", fontsize=13
+        bx0 + 5 * pw + 0.3, y + bh / 2, f"F1 da rodada {k + 1}", ha="left", va="center", fontsize=11.5
     )
-ax.text(bx0 + 5 * pw + 0.3, 7.95, "$F_1$ da rodada", ha="left", va="center", fontsize=11.5)
+ax.text(bx0 + 5 * pw + 0.3, 7.95, "Nota", ha="left", va="center", fontsize=11.5)
 ax.plot([1.0, 15.0], [0.75, 0.75], color=GREY, lw=1)
 ax.text(
     8.0,
     0.25,
-    r"média das 5 rodadas: $\overline{F_1}=\frac{1}{5}\sum_{k=1}^{5}F_1^{(k)}$, e seu erro padrão",
+    "nota final: média do F1 das 5 rodadas, e seu erro padrão",
     ha="center",
     va="center",
     fontsize=12.5,
@@ -848,7 +848,7 @@ ax.text(1, 1, f"$\\geq {centre}$?", ha="center", va="center", fontsize=11)
 panel(ax, "(b) Limiarização (vizinho ≥ centro)")
 ax = fig.add_subplot(gs[0, 2])
 grid3(ax, [f"{w_}" for w_ in weights], "", [PALE_BLUE] * 8)
-ax.text(1, 1, "pesos\n$2^k$", ha="center", va="center", fontsize=11)
+ax.text(1, 1, "pesos", ha="center", va="center", fontsize=11)
 panel(ax, "(c) Pesos (sentido horário) e código")
 ax = fig.add_subplot(gs[1, :])
 ax.set_xlim(0, 20)
@@ -1165,7 +1165,7 @@ axes[0].annotate(
 )
 axes[0].text(
     *(0.5 * (p0 + p1) + 0.45 * perp),
-    "margem\n$2/\\|\\mathbf{w}\\|$",
+    "margem",
     color=RED,
     fontsize=11,
     ha="left",
@@ -1206,8 +1206,10 @@ save(fig, "teoria_svm_margem")
 # 16. Tree and Random Forest partitions
 # =============================================================================
 print("== 16 teoria_arvore_particao")
+# Classes along a diagonal: the boundaries are oblique, so the axis-parallel steps of a
+# single tree and the finer approximation of the forest are visibly different.
 X16, y16 = make_blobs(
-    n_samples=180, centers=[(-2, -1), (2, -1.5), (0, 3)], cluster_std=1.45, random_state=4
+    n_samples=180, centers=[(-2.5, -2.5), (0.5, 0.5), (3, 3.5)], cluster_std=1.3, random_state=7
 )
 gx16, gy16 = np.meshgrid(np.linspace(-6, 6, 400), np.linspace(-5, 7, 400))
 tree = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X16, y16)

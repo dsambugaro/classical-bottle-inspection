@@ -125,6 +125,7 @@ function Preprocessing({ session, trace }: { session: DebugSession; trace: Prepr
   const size = `${maskWidth}×${maskHeight}`;
   const adhoc = regions.filter((r) => r.kind === "adhoc");
   const auto = regions.filter((r) => r.kind === "auto");
+  const wide = regions.filter((r) => r.kind === "wide");
   const bottleRect = { rect: localization.box, color: REGION_COLORS.bottle, dashed: true };
   const rectsOf = (items: typeof regions) =>
     items.map((r) => ({ rect: r.rect, color: REGION_COLORS[r.name] ?? "#888", label: r.name }));
@@ -313,6 +314,13 @@ function Preprocessing({ session, trace }: { session: DebugSession; trace: Prepr
             />
           ) : (
             <p className="text-[13px] text-ink-2">{t("debug.regions.noAuto")}</p>
+          )}
+          {wide.length > 0 && (
+            <Figure
+              src={normalization.image}
+              caption={t("debug.regions.wide")}
+              rects={[bottleRect, ...rectsOf(wide)]}
+            />
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-4">

@@ -16,6 +16,8 @@ export const REGION_COLORS: Record<string, string> = {
   auto_2: "#0c8599",
   auto_3: "#c2255c",
   bottle: "#7048e8",
+  wide: "#495057",
+  image: "#adb5bd",
 };
 
 const MARK = "#e03131";

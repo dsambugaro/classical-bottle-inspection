@@ -40,6 +40,8 @@ HOG_BLOCK_COUNTS = {
     "auto_2": 25,
     "auto_3": 55,
     "bottle": 115,
+    "wide": 210,
+    "image": 405,
 }
 """Number of HOG blocks (2x2 cells) of each region with the default config and the AUTO_BANDS below."""
 HOG_SIZES = {region: blocks * 4 * HOG_ORIENTATIONS for region, blocks in HOG_BLOCK_COUNTS.items()}
@@ -52,6 +54,8 @@ LBP_CELL_COUNTS = {
     "auto_2": 36,
     "auto_3": 72,
     "bottle": 144,
+    "wide": 240,
+    "image": 448,
 }
 """Number of LBP cells of each region with the default config and the AUTO_BANDS below."""
 COLOR_SIZE = sum(HSV_HISTOGRAM_BINS) + 2 * 3

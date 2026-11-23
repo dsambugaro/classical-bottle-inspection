@@ -212,6 +212,8 @@
     "bottle": "Bottle crop",
     "rois": "Regions of interest",
     "auto_rois": "Automatic regions",
+    "wide": "Wide area (no localization)",
+    "image": "Whole image (no localization)",
     "hog": "HOG",
     "lbp": "LBP",
     "color": "Colour",
@@ -323,6 +325,22 @@
         "help": "Vertical bands of the three automatic regions inside the bottle box, learned from the training images. They are never edited: they come from training, like the background."
       }
     },
+    "wide": {
+      "rect": {
+        "label": "Wide area",
+        "help": "Fixed rectangle of the image, the same in every photo and without the detected box: 3 to 4 bottles wide, it contains every bottle of the dataset."
+      },
+      "crop_size": {
+        "label": "Wide area resizing",
+        "help": "Size the wide area is resized to before HOG and LBP (same scale as the whole image)."
+      }
+    },
+    "image": {
+      "crop_size": {
+        "label": "Whole image resizing",
+        "help": "Size the whole photo is resized to before HOG and LBP."
+      }
+    },
     "hog": {
       "orientations": {
         "label": "Orientations",
@@ -351,6 +369,14 @@
       "block": {
         "label": "Block",
         "help": "HOG block size, in cells."
+      },
+      "cell_wide": {
+        "label": "Wide area cell",
+        "help": "HOG cell size of the wide area."
+      },
+      "cell_image": {
+        "label": "Whole image cell",
+        "help": "HOG cell size of the whole image."
       }
     },
     "lbp": {
@@ -381,6 +407,14 @@
       "cell_bottle": {
         "label": "Bottle cell",
         "help": "LBP cell size of the whole bottle."
+      },
+      "cell_wide": {
+        "label": "Wide area cell",
+        "help": "LBP cell size of the wide area."
+      },
+      "cell_image": {
+        "label": "Whole image cell",
+        "help": "LBP cell size of the whole image."
       }
     },
     "color": {
@@ -1211,7 +1245,8 @@
       "summary": "Bands of the detected box (0 = top, 1 = bottom). Each crop is later resized to its fixed size.",
       "adhoc": "Box (dashed) and the 3 ad hoc ROIs",
       "auto": "Box (dashed) and the automatic regions learned in training",
-      "noAuto": "This profile has no automatic regions."
+      "noAuto": "This profile has no automatic regions.",
+      "wide": "Box (dashed) and the fixed wide area, which ignores the box"
     },
     "profiles": {
       "title": "Results per profile",

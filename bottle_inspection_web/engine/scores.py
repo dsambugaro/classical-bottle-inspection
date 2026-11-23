@@ -7,16 +7,14 @@ functions as the didactic figures (bottle_inspection.didactic).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
-from sklearn.pipeline import Pipeline
 
 from bottle_inspection.didactic import (
     KNN_NEIGHBORS_SHOWN,
     feature_names,
     forest_decisions,
-    knn_decisions,
     svm_decisions,
 )
 
@@ -39,23 +37,6 @@ class ScoreResult:
     score_kind: str
     confidence: float
     details: dict[str, Any] = field(default_factory=dict)
-
-
-class _Identity:
-    """Scaler stand-in that returns its input (the rows are already standardized)."""
-
-    @staticmethod
-    def transform(X: np.ndarray) -> np.ndarray:
-        """Returns X unchanged."""
-        return X
-
-
-class _PrescaledKnn:
-    """Pipeline view with an identity scaler, for didactic.knn_decisions."""
-
-    def __init__(self, knn: Any) -> None:
-        """Wraps the fitted KNeighborsClassifier."""
-        self.named_steps = {"scaler": _Identity(), "knn": knn}
 
 
 def svm_confidence(scores: dict[str, float], winner: str) -> float:
@@ -93,17 +74,22 @@ def compute_scores(model: LoadedModel, x: np.ndarray, predicted: str) -> ScoreRe
             details={"svm_votes": {name: int(decision.votes.get(name, 0)) for name in CLASS_NAMES}},
         )
     if "knn" in steps and model.knn_train_X is not None and model.knn_train_y is not None:
-        # didactic.knn_decisions standardizes both matrices with the pipeline scaler. The fitted
-        # KNN already stores the standardized training rows, so the query is standardized once
-        # here and the function gets an identity scaler: same distances, no per-call transform.
-        scaled_query = model.knn_scaler.transform(X)
-        view = cast(Pipeline, _PrescaledKnn(model.pipeline.named_steps["knn"]))
-        decision = knn_decisions(view, model.knn_train_X, model.knn_train_y, scaled_query)[0]
-        distances = ordered_scores(decision.class_min_distance, fill=float("inf"))
+        # The query goes through the steps before the KNN (scaling, or the chi-square distance
+        # step), and the fitted KNN returns the distances to every training row with its own
+        # metric (Euclidean, Manhattan or precomputed chi-square).
+        knn = model.pipeline.named_steps["knn"]
+        query = model.knn_scaler.transform(X)
+        all_distances, all_rows = knn.kneighbors(query, n_neighbors=len(model.knn_train_y))
+        row_distances, rows = all_distances[0], all_rows[0]
+        labels = model.knn_train_y[rows]
+        class_min = {
+            name: float(row_distances[labels == name].min())
+            for name in CLASS_NAMES
+            if (labels == name).any()
+        }
+        distances = ordered_scores(class_min, fill=float("inf"))
         neighbors = []
-        for row, distance in zip(
-            decision.neighbor_rows[:KNN_NEIGHBORS_SHOWN], decision.neighbor_distances
-        ):
+        for row, distance in zip(rows[:KNN_NEIGHBORS_SHOWN], row_distances[:KNN_NEIGHBORS_SHOWN]):
             item: dict[str, Any] = {
                 "class": str(model.knn_train_y[int(row)]),
                 "distance": float(distance),
@@ -116,7 +102,7 @@ def compute_scores(model: LoadedModel, x: np.ndarray, predicted: str) -> ScoreRe
             scores=distances,
             score_kind="knn_class_distance",
             confidence=knn_confidence(distances),
-            details={"k": decision.k, "neighbors": neighbors, "lower_is_better": True},
+            details={"k": int(knn.n_neighbors), "neighbors": neighbors, "lower_is_better": True},
         )
     if "forest" in steps:
         groups = model.feature_groups

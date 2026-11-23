@@ -32,6 +32,7 @@ from ..profiles import (
     VERSIONED_FIELDS,
     current_params,
     derive_status,
+    is_default_profile,
     iso,
     record_version,
     snapshot,
@@ -158,6 +159,7 @@ def profile_json(
         "status": status.status,
         "status_detail": status.to_json(),
         "is_builtin": profile.is_builtin,
+        "is_default": is_default_profile(profile, model),
         "deleted": profile.deleted_at is not None,
         "created_at": iso(profile.created_at),
         "updated_at": iso(profile.updated_at),
@@ -201,7 +203,9 @@ def list_profiles(
         if not include_deleted:
             query = query.where(Profile.deleted_at.is_(None))
         models = {m.model_ref: m for m in session.scalars(select(TrainedModel))}
-        return [profile_json(p, models.get(p.model_ref)) for p in session.scalars(query)]
+        rows = [profile_json(p, models.get(p.model_ref)) for p in session.scalars(query)]
+        # The default profile first (stable sort: the others keep their order).
+        return sorted(rows, key=lambda row: not row["is_default"])
 
 
 @router.post("", status_code=201)

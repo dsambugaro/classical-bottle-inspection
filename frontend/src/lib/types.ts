@@ -108,6 +108,8 @@ export interface Profile {
   status: ProfileStatusName;
   status_detail: ProfileStatusDetail;
   is_builtin: boolean;
+  /** The built-in SVM auto_rois_hog profile: selected when nothing else is. */
+  is_default: boolean;
   deleted: boolean;
   created_at: string;
   updated_at: string;
@@ -320,7 +322,7 @@ export interface PixelPatch {
 
 export interface DebugRegion {
   name: string;
-  kind: "adhoc" | "auto" | "bottle";
+  kind: "adhoc" | "auto" | "bottle" | "wide" | "image";
   band: [number, number];
   rect: Rect;
   shape: number[];

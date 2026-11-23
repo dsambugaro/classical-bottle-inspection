@@ -29,11 +29,14 @@ export function useSelectedProfiles(profiles: Profile[] | undefined, max: number
     [profiles],
   );
 
-  // Unknown / unusable profiles are dropped; default to the first usable one.
+  // Unknown / unusable profiles are dropped; default to the default profile (SVM
+  // auto_rois_hog), or to the first usable one when it cannot analyse.
   const effective = useMemo(() => {
     if (!profiles) return ids;
     const kept = ids.filter((id) => usable.has(id)).slice(0, max);
-    return kept.length === 0 && usable.size ? [[...usable][0]] : kept;
+    if (kept.length || !usable.size) return kept;
+    const fallback = profiles.find((p) => p.is_default && usable.has(p.id));
+    return [fallback?.id ?? [...usable][0]];
   }, [ids, profiles, usable, max]);
 
   const update = useCallback((next: number[]) => {

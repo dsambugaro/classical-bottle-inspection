@@ -77,20 +77,23 @@ Current pipeline (see `bottle_inspection/` modules and `README.md`):
    of the bottle, 1 = bottom). The ad hoc ROIs `cap`, `label` and `body` have configured
    bands. The automatic regions `auto_1`, `auto_2`, `auto_3` have bands learned from the
    training images by the CLI and saved in the model (`auto_rois.bands`; the web app never
-   edits them). The `bottle` region is the whole box.
+   edits them). The `bottle` region is the whole box. Two more regions do not use the box:
+   the wide area `wide`, a fixed rectangle of the image (`wide.rect`, 3 to 4 bottles wide,
+   it contains every bottle of the dataset), and the whole image `image`.
 5. **Features** (`features.extract_group` / `features.extract_features`): three generic
-   descriptors (HOG, LBP, HSV colour) on seven regions (`cap`, `label`, `body`, `auto_1`,
-   `auto_2`, `auto_3` and the whole `bottle`) give 21 feature groups named
+   descriptors (HOG, LBP, HSV colour) on nine regions (`cap`, `label`, `body`, `auto_1`,
+   `auto_2`, `auto_3`, the whole `bottle`, `wide` and `image`) give 27 feature groups named
    `<region>_<descriptor>` (split with `rpartition("_")`: `auto_1_hog` has two underscores).
-   Sizes with the defaults: `cap_hog` 1260, `cap_lbp` 120, `cap_color` 40, `label_hog` 540,
-   `label_lbp` 240, `label_color` 40, `body_hog` 792, `body_lbp` 360, `body_color` 40,
-   `bottle_hog` 4140, `bottle_lbp` 1440, `bottle_color` 40; an automatic region is a slice of
+   Sizes with the defaults: `cap_hog` 840, `cap_lbp` 312, `label_hog` 360, `label_lbp` 624,
+   `body_hog` 528, `body_lbp` 936, `bottle_hog` 2760, `bottle_lbp` 3744, `wide_hog` 5040,
+   `wide_lbp` 6240, `image_hog` 9720, `image_lbp` 11648 and every `*_color` 74; an automatic region is a slice of
    the 96×384 bottle crop, so its sizes follow from its learned band. No feature depends on
    the colour or shape of a specific product.
 6. **Classifier** (`models.MODELS`), trained once per **feature vector** of
-   `config.FEATURE_VECTORS` (9 vectors: `rois_<d>` = the descriptor over the three ad hoc ROIs,
+   `config.FEATURE_VECTORS` (15 vectors: `rois_<d>` = the descriptor over the three ad hoc ROIs,
    e.g. `rois_hog` = cap_hog + label_hog + body_hog; `auto_rois_<d>` = over the three
-   automatic regions; `bottle_<d>` = over the whole bottle; `<d>` is `hog`, `lbp` or `color`;
+   automatic regions; `bottle_<d>` = over the whole bottle; `wide_<d>` and `image_<d>` =
+   over the wide area and the whole image, without localization; `<d>` is `hog`, `lbp` or `color`;
    the groups are never all concatenated): `svm` (StandardScaler + SVC; the kernel is chosen by the grid search), `knn`
    (StandardScaler + KNeighbors), `random_forest`; hyperparameters chosen by `GridSearchCV`
    (5 stratified folds on the training split, `f1_macro`).
@@ -394,22 +397,30 @@ The list has no fixed length, so it is its own catalog type (`ranges`). The chec
 HOG block (each region must hold at least one 2×2 block of cells) also covers the automatic
 regions, whose size follows from their learned bands.
 
+### 7.4c Regions without localization
+
+| key | type | default | mode | Description |
+|---|---|---|:---:|---|
+| `wide.rect` | rect | (0.20, 0.02, 0.78, 0.97) | editable | Fixed rectangle of the wide area, relative to the image; the same in every photo, without the detected box. Changing it does not change the vector length. |
+| `wide.crop_size` | size | (256, 240) | locked | Size the wide area is resized to. |
+| `image.crop_size` | size | (448, 256) | locked | Size the whole image is resized to (same scale as the wide area). |
+
 ### 7.5 HOG (all locked)
 
 | key | type | default | mode |
 |---|---|---|:---:|
-| `hog.orientations` | int | 9 | locked |
-| `hog.cell_cap` / `hog.cell_label` / `hog.cell_body` / `hog.cell_auto` / `hog.cell_bottle` | size | (8,8) / (16,16) / (16,16) / (16,16) / (16,16) | locked |
+| `hog.orientations` | int | 6 | locked |
+| `hog.cell_cap` / `hog.cell_label` / `hog.cell_body` / `hog.cell_auto` / `hog.cell_bottle` / `hog.cell_wide` / `hog.cell_image` | size | (8,8) for the cap, (16,16) for the others | locked |
 | `hog.block` | size | (2, 2) | locked |
 
 ### 7.6 LBP and colour (all locked)
 
 | key | type | default | mode | Description |
 |---|---|---|:---:|---|
-| `lbp.points` | int | 8 | locked | Neighbours compared with each pixel by the LBP operator. |
-| `lbp.radius` | int | 1 | locked | Radius (px) of the circle of neighbours. |
-| `lbp.cell_cap` / `lbp.cell_label` / `lbp.cell_body` / `lbp.cell_auto` / `lbp.cell_bottle` | size | (16,16) each | locked | Cell size (px) of the LBP histograms of each region (`cell_auto` is shared by the three automatic regions). |
-| `color.hsv_bins` | (int,int,int) | (18, 8, 8) | locked | Histogram bins for H, S and V. |
+| `lbp.points` | int | 24 | locked | Neighbours compared with each pixel by the LBP operator. |
+| `lbp.radius` | int | 3 | locked | Radius (px) of the circle of neighbours. |
+| `lbp.cell_cap` / `lbp.cell_label` / `lbp.cell_body` / `lbp.cell_auto` / `lbp.cell_bottle` / `lbp.cell_wide` / `lbp.cell_image` | size | (16,16) each | locked | Cell size (px) of the LBP histograms of each region (`cell_auto` is shared by the three automatic regions). |
+| `color.hsv_bins` | (int,int,int) | (36, 16, 16) | locked | Histogram bins for H, S and V. |
 
 The preview has one mask overlay: the foreground mask.
 
@@ -417,7 +428,7 @@ The preview has one mask overlay: the foreground mask.
 
 | key | mode | Description |
 |---|:---:|---|
-| `features.groups` | locked | The feature groups of the model's own vector, in order (e.g. `cap_hog`, `label_hog`, `body_hog` for `rois_hog`; 2592 values with the defaults). They are a subset of the 21 `FEATURE_GROUPS`. |
+| `features.groups` | locked | The feature groups of the model's own vector, in order (e.g. `cap_hog`, `label_hog`, `body_hog` for `rois_hog`; 1728 values with the defaults). They are a subset of the 27 `FEATURE_GROUPS`. |
 | model algorithm, best hyperparameters, CV score, validation metrics | read-only | Shown from the trained model's metadata and `summary.json` / `classification_report.txt`. |
 
 ### 7.8 Verdict

@@ -19,6 +19,7 @@ Usage (from code/):
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -903,7 +904,7 @@ for name in config.REGIONS:
     }
 # One figure per region (LaTeX groups them as sub-figures): resized region with the cell grid,
 # gradient magnitude and HOG drawing, side by side at the true aspect ratio of the region.
-HOG_FIGURE_WIDTH = {"cap": 1.0, "label": 0.8, "body": 0.32, "bottle": 0.64}
+HOG_FIGURE_WIDTH = {"cap": 1.0, "label": 0.8, "body": 0.32, "bottle": 0.32}
 """Fraction of \\textwidth of each region figure in LaTeX (body and bottle at the same height)."""
 for name in SHOWN:
     g = grays[name]
@@ -1223,7 +1224,7 @@ facts["group_sizes"] = group_sizes
 facts["vector_sizes"] = vector_sizes
 facts["vector_groups"] = {n: list(gs_) for n, gs_ in config.FEATURE_VECTORS.items()}
 facts["n_groups"] = len(group_sizes)
-fig, axes = plt.subplots(3, 1, figsize=(8, 7.6), layout="constrained")
+fig, axes = plt.subplots(3, 1, figsize=(8, 6.2), layout="constrained")
 for ax, descriptor in zip(axes, DESCRIPTORS):
     for row, scope in enumerate(SCOPES):
         name = f"{scope}_{descriptor}"
@@ -1361,7 +1362,7 @@ facts["best_params"] = {
 
 # ---- ad hoc ROIs x automatic regions x whole bottle -------------------------------------------
 # One row per descriptor (full width), so that the 15 bars of each one stay legible on paper.
-fig, axes = plt.subplots(3, 1, figsize=(8.4, 9.6), sharey=True, layout="constrained")
+fig, axes = plt.subplots(3, 1, figsize=(8.4, 7.2), sharey=True, layout="constrained")
 low = np.floor(comparison["accuracy"].min() * 50) / 50 - 0.01
 for k, (ax, descriptor) in enumerate(zip(axes, DESCRIPTORS)):
     rows_d = comparison[comparison["descriptor"] == descriptor]
@@ -1562,6 +1563,135 @@ facts["localization_worst_case"] = {
     "iou": round(float(ious[worst]), 4),
 }
 
+# ---- why the column profile is smoothed over 31 columns (mask split in two halves) --------------
+SPLIT_IMAGE = "no_cap_0089_20260210_145404.jpg"
+NARROW_SMOOTHING = 11
+si = name_to_index[SPLIT_IMAGE]
+split_small = cv2.resize(
+    normalize_lighting(read_image(samples[si].image_path), reference_patch_mean(background)),
+    config.LOCALIZATION_SIZE,
+)
+split_mask = foreground_mask(split_small, background, params=params)
+smh, smw = split_mask.shape
+split_counts = split_mask.sum(axis=0)
+split_gt = next(
+    b_ for b_ in read_yolo_boxes(samples[si].label_path) if b_.class_id in config.BOTTLE_CLASS_IDS
+)
+split_gt = (
+    split_gt.center_x - split_gt.width / 2,
+    split_gt.center_y - split_gt.height / 2,
+    split_gt.center_x + split_gt.width / 2,
+    split_gt.center_y + split_gt.height / 2,
+)
+split_cases = []
+for smoothing_, colour_ in [(NARROW_SMOOTHING, "#f08c00"), (config.PROFILE_SMOOTHING, "#e03131")]:
+    p_ = dataclasses.replace(
+        params,
+        localization=dataclasses.replace(params.localization, profile_smoothing=smoothing_),
+    )
+    run0, run1, centre_ = bottle_columns(split_mask, params=p_)
+    box_ = locate_bottle(split_mask, params=p_)
+    profile_ = np.convolve(split_counts, np.ones(smoothing_) / smoothing_, mode="same")
+    iou_ = box_iou((box_.x0, box_.y0, box_.x1, box_.y1), split_gt)
+    split_cases.append((smoothing_, colour_, run0, run1, centre_, box_, profile_, iou_))
+assert split_cases[0][3] - split_cases[0][2] < 0.6 * (split_cases[1][3] - split_cases[1][2])
+facts["split_mask_example"] = {
+    "image": SPLIT_IMAGE,
+    "class": samples[si].label,
+    "split": samples[si].split,
+    **{
+        f"smoothing_{c_[0]}": {
+            "run_640": [c_[2], c_[3]],
+            "centre_640": round(float(c_[4]), 1),
+            "box": [round(v, 4) for v in (c_[5].x0, c_[5].y0, c_[5].x1, c_[5].y1)],
+            "iou": round(float(c_[7]), 4),
+        }
+        for c_ in split_cases
+    },
+}
+cx0, cx1, cy0, cy1 = 225, 425, 15, 335
+fig = plt.figure(figsize=(12.5, 5.6))
+gs = fig.add_gridspec(
+    2, 3, width_ratios=[1, 1, 2.3], wspace=0.12, hspace=0.35, left=0.02, right=0.99
+)
+ax_img = fig.add_subplot(gs[:, 0])
+ax_mask = fig.add_subplot(gs[:, 1])
+ax_img.imshow(rgb(split_small[cy0:cy1, cx0:cx1]), extent=(cx0, cx1, cy1, cy0))
+ax_mask.imshow(split_mask[cy0:cy1, cx0:cx1], cmap="gray", extent=(cx0, cx1, cy1, cy0))
+for ax in (ax_img, ax_mask):
+    ax.add_patch(
+        Rectangle(
+            (split_gt[0] * smw, split_gt[1] * smh),
+            (split_gt[2] - split_gt[0]) * smw,
+            (split_gt[3] - split_gt[1]) * smh,
+            fill=False,
+            ec="#1c7ed6",
+            lw=2,
+            label="anotada",
+        )
+    )
+    for smoothing_, colour_, *_rest in split_cases:
+        b_ = _rest[3]
+        ax.add_patch(
+            Rectangle(
+                (b_.x0 * smw, b_.y0 * smh),
+                (b_.x1 - b_.x0) * smw,
+                (b_.y1 - b_.y0) * smh,
+                fill=False,
+                ec=colour_,
+                lw=2,
+                ls="--" if smoothing_ == NARROW_SMOOTHING else "-",
+                label=f"suavização de {smoothing_}",
+            )
+        )
+    ax.set_xlim(cx0, cx1)
+    ax.set_ylim(cy1, cy0)
+    hide_ticks(ax)
+ax_img.set_title("(a) Imagem e caixas", fontsize=11)
+ax_mask.set_title("(b) Máscara", fontsize=11)
+ax_img.legend(loc="upper center", bbox_to_anchor=(1.05, -0.02), ncol=3, fontsize=9)
+profile_axes = [fig.add_subplot(gs[0, 2])]
+profile_axes.append(fig.add_subplot(gs[1, 2], sharex=profile_axes[0], sharey=profile_axes[0]))
+for ax, (smoothing_, colour_, run0, run1, centre_, box_, profile_, iou_), letter in zip(
+    profile_axes, split_cases, "cd"
+):
+    ax.plot(np.arange(smw), split_counts, color="#adb5bd", lw=1, label="sem suavização")
+    ax.plot(np.arange(smw), profile_, color=colour_, lw=2, label=f"média de {smoothing_} colunas")
+    ax.axhline(
+        profile_.max() * params.localization.column_fraction,
+        color="#4a5361",
+        ls="--",
+        lw=1,
+        label=f"{comma(params.localization.column_fraction * 100, 0)}% do pico",
+    )
+    ax.axvspan(run0, run1, color=colour_, alpha=0.15)
+    ax.set_ylabel("Pixels por coluna")
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(loc="upper left", fontsize=9, ncol=3)
+    ax.set_title(
+        f"({letter}) Suavização de {smoothing_} colunas: trecho de $x$ = {run0} a {run1}"
+        f" (IoU = {comma(iou_, 2)})",
+        fontsize=11,
+    )
+narrow_profile = split_cases[0][6]
+second_peak = split_cases[0][3] + int(np.argmax(narrow_profile[split_cases[0][3] : split_cases[1][3]]))
+valley = split_cases[0][3] + int(np.argmin(narrow_profile[split_cases[0][3] : second_peak]))
+facts["split_mask_example"]["valley_640"] = valley
+profile_axes[0].annotate(
+    "vale entre as duas metades\n(abaixo de 40% do pico)",
+    xy=(valley, narrow_profile[valley]),
+    xytext=(valley + 22, narrow_profile[valley] * 0.3),
+    ha="left",
+    va="center",
+    fontsize=10,
+    arrowprops={"arrowstyle": "->", "color": "#4a5361"},
+)
+profile_axes[0].tick_params(labelbottom=False)
+profile_axes[1].set_xlabel("$x$ (pixels, largura 640)")
+profile_axes[1].set_xlim(cx0, cx1)
+profile_axes[0].set_ylim(0, split_counts.max() * 1.45)
+save(fig, "res_suavizacao_perfil")
+
 # ---- random-forest importance per region inside each vector ---------------------------------------
 importance = {}
 for v_ in VECTORS:
@@ -1667,14 +1797,16 @@ for m_ in MODELS:
         entry["predicted"][m_] = r_.predicted
 facts["validation_errors"] = {EXAMPLE_VECTOR: wrong_images}
 shown_errors = sorted(wrong_images)[:8]
-fig, axes = plt.subplots(
-    1, max(len(shown_errors), 1), figsize=(2.9 * max(len(shown_errors), 1), 7.2), squeeze=False
-)
-for ax, nm in zip(axes[0], shown_errors):
-    ax.imshow(rgb(cache.bottles[name_to_index[nm]].crop))
+
+
+def error_lines(nm: str) -> list[str]:
+    """True class (with a panel letter only when there is more than one image) and the
+    class predicted by each classifier."""
     info = wrong_images[nm]
-    lines = [f"({'abcdefgh'[shown_errors.index(nm)]}) {info['true']}"]
-    lines += [
+    head = info["true"]
+    if len(shown_errors) > 1:
+        head = f"({'abcdefgh'[shown_errors.index(nm)]}) {head}"
+    return [head] + [
         (
             f"{MODEL_NAMES[m_]}: {info['predicted'][m_]}"
             if m_ in info["predicted"]
@@ -1682,12 +1814,38 @@ for ax, nm in zip(axes[0], shown_errors):
         )
         for m_ in MODELS
     ]
-    ax.set_title("\n".join(lines), fontsize=8)
+
+
+if len(shown_errors) == 1:
+    # A single image: the text goes beside the bottle, not above it, so the figure is
+    # short on the page (the bottle crop is tall and narrow).
+    nm = shown_errors[0]
+    fig, ax = plt.subplots(figsize=(3.6, 3.0))
+    ax.imshow(rgb(cache.bottles[name_to_index[nm]].crop))
+    ax.text(
+        1.08,
+        0.5,
+        "\n".join(error_lines(nm)),
+        transform=ax.transAxes,
+        ha="left",
+        va="center",
+        fontsize=8,
+        linespacing=1.4,
+    )
     ax.axis("off")
-if not shown_errors:
-    axes[0, 0].text(0.5, 0.5, "Nenhum erro", ha="center")
-    axes[0, 0].axis("off")
-save(fig, "res_erros", width=0.22)
+    save(fig, "res_erros", width=0.28)
+else:
+    fig, axes = plt.subplots(
+        1, max(len(shown_errors), 1), figsize=(2.9 * max(len(shown_errors), 1), 7.2), squeeze=False
+    )
+    for ax, nm in zip(axes[0], shown_errors):
+        ax.imshow(rgb(cache.bottles[name_to_index[nm]].crop))
+        ax.set_title("\n".join(error_lines(nm)), fontsize=8)
+        ax.axis("off")
+    if not shown_errors:
+        axes[0, 0].text(0.5, 0.5, "Nenhum erro", ha="center")
+        axes[0, 0].axis("off")
+    save(fig, "res_erros", width=0.22)
 
 # =============================================================================
 # Parameter search (experiments/localization_sensitivity.py and descriptor_search.py)

@@ -427,7 +427,9 @@ disparar integrações. A especificação completa está em `docs/web-interface-
 
 A web **não treina modelos**: ela procura modelos em `results/` (configurável em Sistema), no
 formato `<vetor>/<algoritmo>/model.joblib`, e cria um perfil para cada modelo (45 em
-`results/`). Um `model.joblib` que não pode ser carregado aparece na lista com o erro. Ela usa os
+`results/`). O perfil padrão é o `SVM auto_rois_hog`: ele aparece primeiro na lista e é o
+selecionado quando nenhum outro foi escolhido (`DEFAULT_PROFILE` em
+`bottle_inspection_web/profiles.py`). Um `model.joblib` que não pode ser carregado aparece na lista com o erro. Ela usa os
 modelos treinados e validados pelo `make run` (ou `make quick`) e chama as mesmas funções de
 pré-processamento e atributos da linha de comando, passando os parâmetros de cada perfil.
 

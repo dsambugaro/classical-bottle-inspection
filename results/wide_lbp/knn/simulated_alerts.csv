@@ -1,5 +1,5 @@
 position,image,defect,occurrences_in_window
-6,damaged_label_0026_20260210_151239.jpg,defect_label_damage,4
+4,damaged_label_0024_20260210_151234.jpg,defect_label_damage,4
 24,debris_0013_20260210_150156.jpg,defect_debris,4
 184,loose_cap_0026_20260210_152132.jpg,defect_loose_cap,4
 215,no_cap_0014_20260210_145119.jpg,defect_no_cap,4
