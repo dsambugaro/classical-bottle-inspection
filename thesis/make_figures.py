@@ -410,7 +410,7 @@ xs = np.arange(len(CLASSES))
 tr = [dist["train"][c] for c in CLASSES]
 va = [dist["val"][c] for c in CLASSES]
 bars_t = ax.bar(xs - 0.2, tr, 0.4, label="Treino (1200 imagens)", color="#1c7ed6")
-bars_v = ax.bar(xs + 0.2, va, 0.4, label="Validação (300 imagens)", color="#f08c00")
+bars_v = ax.bar(xs + 0.2, va, 0.4, label="Teste (300 imagens)", color="#f08c00")
 for bars in (bars_t, bars_v):
     for bar in bars:
         ax.text(
@@ -1325,7 +1325,7 @@ def named(table: pd.DataFrame) -> pd.DataFrame:
 
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 0.42 * len(VECTORS) + 1.8))
-heatmap(axes[0], named(pivot("accuracy")), "(a) Acurácia (300 imagens de validação)", 0.9)
+heatmap(axes[0], named(pivot("accuracy")), "(a) Acurácia (300 imagens de teste)", 0.9)
 heatmap(axes[1], named(pivot("f1_macro")), "(b) F1-macro (média das 7 classes)", 0.9)
 axes[1].set_yticklabels([])
 fig.tight_layout()
@@ -1363,12 +1363,12 @@ facts["best_params"] = {
 # ---- ad hoc ROIs x automatic regions x whole bottle -------------------------------------------
 # One row per descriptor (full width), so that the 15 bars of each one stay legible on paper.
 fig, axes = plt.subplots(3, 1, figsize=(8.4, 7.2), sharey=True, layout="constrained")
-low = np.floor(comparison["accuracy"].min() * 50) / 50 - 0.01
+low = np.floor(comparison["f1_macro"].min() * 50) / 50 - 0.01
 for k, (ax, descriptor) in enumerate(zip(axes, DESCRIPTORS)):
     rows_d = comparison[comparison["descriptor"] == descriptor]
     xs = np.arange(len(SCOPES))
     for j, model in enumerate(MODELS):
-        values = rows_d[rows_d["model"] == model].set_index("scope").loc[SCOPES, "accuracy"]
+        values = rows_d[rows_d["model"] == model].set_index("scope").loc[SCOPES, "f1_macro"]
         bars = ax.bar(
             xs + (j - 1) * 0.27, values, 0.27, color=MODEL_COLORS[model], label=MODEL_NAMES[model]
         )
@@ -1385,7 +1385,7 @@ for k, (ax, descriptor) in enumerate(zip(axes, DESCRIPTORS)):
     ax.set_ylim(low, 1.025)
     ax.set_title(f"({'abc'[k]}) {DESCRIPTOR_PT[descriptor]}", color=DESCRIPTOR_COLORS[descriptor])
     ax.grid(axis="y", alpha=0.3)
-    ax.set_ylabel("Acurácia na validação")
+    ax.set_ylabel("F1-macro no teste")
     use_comma(ax, "y")
 fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=3, frameon=False)
 save(fig, "res_regioes")
@@ -1775,11 +1775,11 @@ def plot_confusions(vector: str, name: str) -> None:
 
 facts["confusion_matrices"] = {}
 # The second figure takes the hardest of the 15 vectors (with and without localization).
-mean_acc = pivot("accuracy").mean(axis=1)
-hardest = str(mean_acc.idxmin())
+mean_f1 = pivot("f1_macro").mean(axis=1)
+hardest = str(mean_f1.idxmin())
 facts["confusion_rule"] = (
     "figure 1: first vector of config.FEATURE_VECTORS; figure 2: vector with the lowest mean "
-    "accuracy over the three classifiers among the 15 vectors"
+    "F1-macro over the three classifiers among the 15 vectors"
 )
 facts["confusion_vectors"] = {"first": EXAMPLE_VECTOR, "hardest": hardest}
 for vec, fname in [

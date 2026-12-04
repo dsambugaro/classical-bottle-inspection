@@ -518,7 +518,7 @@ ax.add_patch(
 ax.text(
     8.0,
     9.05,
-    "Conjunto de validação do projeto (300 imagens): mantido à parte, não usado na busca",
+    "Conjunto de teste do projeto (300 imagens): mantido à parte, não usado na busca",
     ha="center",
     va="center",
     fontsize=11.5,
